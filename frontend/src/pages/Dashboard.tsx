@@ -241,9 +241,9 @@ export default function Dashboard() {
   const [envTriggerIndex, setEnvTriggerIndex] = useState(-1);
   const { collections, fetchCollections } = useCollectionStore();
   const { user, logout, updateProfile, isLoading, loadProfile, error, clearError } = useAuthStore();
-  const [method, setMethod] = useState<'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'QUERY'>(
-    'GET'
-  );
+  const [method, setMethod] = useState<
+    'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'QUERY' | 'HEAD' | 'OPTIONS'
+  >('GET');
   const [url, setUrl] = useState('https://jsonplaceholder.typicode.com/todos/1');
   const [headers, setHeaders] = useState<RequestHeader[]>([
     { key: 'Content-Type', value: 'application/json', enabled: true },
@@ -373,7 +373,9 @@ export default function Dashboard() {
     URL.revokeObjectURL(url);
   };
   const handleHistorySelect = (history: RequestHistory) => {
-    setMethod(history.method as 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'QUERY');
+    setMethod(
+      history.method as 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'QUERY' | 'HEAD' | 'OPTIONS'
+    );
     setUrl(history.url);
     setQueryParams(parseUrlToParams(history.url));
 
@@ -717,7 +719,10 @@ export default function Dashboard() {
   const handleRestoreLastRequest = () => {
     if (!lastRequest) return;
 
-    setMethod(lastRequest.method as 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'QUERY');
+    setMethod(
+      lastRequest.method as
+        'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'QUERY' | 'HEAD' | 'OPTIONS'
+    );
     setUrl(lastRequest.url);
     setQueryParams(parseUrlToParams(lastRequest.url));
     setHeaders(lastRequest.headers);
@@ -1051,7 +1056,10 @@ export default function Dashboard() {
                 onSelectRequest={req => {
                   setUrl(req.url);
                   setQueryParams(parseUrlToParams(req.url));
-                  setMethod(req.method as 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'QUERY');
+                  setMethod(
+                    req.method as
+                      'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'QUERY' | 'HEAD' | 'OPTIONS'
+                  );
                   const reqHeaders: RequestHeader[] = Object.entries(req.headers || {}).map(
                     ([key, value]) => ({
                       key,
@@ -1327,17 +1335,20 @@ export default function Dashboard() {
                     value={method}
                     onChange={e =>
                       setMethod(
-                        e.target.value as 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'QUERY'
+                        e.target.value as
+                          'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'QUERY' | 'HEAD' | 'OPTIONS'
                       )
                     }
                     className={`px-3.5 py-2.5 rounded-lg border font-bold text-sm bg-zinc-900 transition-colors focus:outline-none focus:ring-1 focus:ring-indigo-500 w-24 flex-shrink-0
-        ${method === 'GET' ? 'text-emerald-400 border-emerald-500/20' : ''}
-        ${method === 'POST' ? 'text-amber-400 border-amber-500/20' : ''}
-        ${method === 'PUT' ? 'text-indigo-400 border-indigo-500/20' : ''}
-        ${method === 'PATCH' ? 'text-sky-400 border-sky-500/20' : ''}
-        ${method === 'DELETE' ? 'text-rose-400 border-rose-500/20' : ''}
-        ${method === 'QUERY' ? 'text-purple-400 border-purple-500/20' : ''}
-      `}
+                        ${method === 'GET' ? 'text-emerald-400 border-emerald-500/20' : ''}
+                        ${method === 'POST' ? 'text-amber-400 border-amber-500/20' : ''}
+                        ${method === 'PUT' ? 'text-indigo-400 border-indigo-500/20' : ''}
+                        ${method === 'PATCH' ? 'text-sky-400 border-sky-500/20' : ''}
+                        ${method === 'DELETE' ? 'text-rose-400 border-rose-500/20' : ''}
+                        ${method === 'QUERY' ? 'text-purple-400 border-purple-500/20' : ''}
+                        ${method === 'HEAD' ? 'text-teal-400 border-teal-500/20' : ''}
+                        ${method === 'OPTIONS' ? 'text-gray-400 border-gray-500/20' : ''}
+                      `}
                   >
                     <option value="GET">GET</option>
                     <option value="POST">POST</option>
@@ -1345,6 +1356,8 @@ export default function Dashboard() {
                     <option value="PATCH">PATCH</option>
                     <option value="DELETE">DELETE</option>
                     <option value="QUERY">QUERY</option>
+                    <option value="HEAD">HEAD</option>
+                    <option value="OPTIONS">OPTIONS</option>
                   </select>
 
                   <div className="flex-1 relative min-w-0">
@@ -1723,69 +1736,71 @@ export default function Dashboard() {
                         {prettifyError}
                       </div>
                     )}
-                    <textarea
-                      value={body}
-                      onChange={e => {
-                        const val = e.target.value;
-                        setBody(val);
-                        setPrettifyError(null);
-                        checkEnvAutocomplete(val, e.target.selectionStart || 0, 'body');
-                      }}
-                      onKeyUp={e => {
-                        if (!['ArrowUp', 'ArrowDown', 'Enter', 'Escape', 'Tab'].includes(e.key)) {
+                    {method !== 'GET' && method !== 'HEAD' && (
+                      <textarea
+                        value={body}
+                        onChange={e => {
+                          const val = e.target.value;
+                          setBody(val);
+                          setPrettifyError(null);
+                          checkEnvAutocomplete(val, e.target.selectionStart || 0, 'body');
+                        }}
+                        onKeyUp={e => {
+                          if (!['ArrowUp', 'ArrowDown', 'Enter', 'Escape', 'Tab'].includes(e.key)) {
+                            const target = e.target as HTMLTextAreaElement;
+                            checkEnvAutocomplete(target.value, target.selectionStart || 0, 'body');
+                          }
+                        }}
+                        onClick={e => {
                           const target = e.target as HTMLTextAreaElement;
                           checkEnvAutocomplete(target.value, target.selectionStart || 0, 'body');
-                        }
-                      }}
-                      onClick={e => {
-                        const target = e.target as HTMLTextAreaElement;
-                        checkEnvAutocomplete(target.value, target.selectionStart || 0, 'body');
-                      }}
-                      onKeyDown={e => {
-                        if (
-                          showEnvSuggestions &&
-                          envAutocompleteField === 'body' &&
-                          envSuggestions.length > 0
-                        ) {
-                          if (e.key === 'ArrowDown' || e.key === 'PageDown') {
-                            e.preventDefault();
-                            setActiveEnvSuggestionIndex(prev =>
-                              prev < envSuggestions.length - 1 ? prev + 1 : 0
-                            );
-                            return;
-                          }
-                          if (e.key === 'ArrowUp' || e.key === 'PageUp') {
-                            e.preventDefault();
-                            setActiveEnvSuggestionIndex(prev =>
-                              prev > 0 ? prev - 1 : envSuggestions.length - 1
-                            );
-                            return;
-                          }
-                          if (e.key === 'Enter' || e.key === 'Tab') {
-                            e.preventDefault();
-                            if (
-                              activeEnvSuggestionIndex >= 0 &&
-                              activeEnvSuggestionIndex < envSuggestions.length
-                            ) {
-                              insertEnvVariable(envSuggestions[activeEnvSuggestionIndex], 'body');
+                        }}
+                        onKeyDown={e => {
+                          if (
+                            showEnvSuggestions &&
+                            envAutocompleteField === 'body' &&
+                            envSuggestions.length > 0
+                          ) {
+                            if (e.key === 'ArrowDown' || e.key === 'PageDown') {
+                              e.preventDefault();
+                              setActiveEnvSuggestionIndex(prev =>
+                                prev < envSuggestions.length - 1 ? prev + 1 : 0
+                              );
+                              return;
                             }
-                            return;
+                            if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+                              e.preventDefault();
+                              setActiveEnvSuggestionIndex(prev =>
+                                prev > 0 ? prev - 1 : envSuggestions.length - 1
+                              );
+                              return;
+                            }
+                            if (e.key === 'Enter' || e.key === 'Tab') {
+                              e.preventDefault();
+                              if (
+                                activeEnvSuggestionIndex >= 0 &&
+                                activeEnvSuggestionIndex < envSuggestions.length
+                              ) {
+                                insertEnvVariable(envSuggestions[activeEnvSuggestionIndex], 'body');
+                              }
+                              return;
+                            }
+                            if (e.key === 'Escape') {
+                              e.preventDefault();
+                              setShowEnvSuggestions(false);
+                              setActiveEnvSuggestionIndex(-1);
+                              return;
+                            }
                           }
-                          if (e.key === 'Escape') {
-                            e.preventDefault();
+                        }}
+                        onBlur={() => {
+                          setTimeout(() => {
                             setShowEnvSuggestions(false);
-                            setActiveEnvSuggestionIndex(-1);
-                            return;
-                          }
-                        }
-                      }}
-                      onBlur={() => {
-                        setTimeout(() => {
-                          setShowEnvSuggestions(false);
-                        }, 200);
-                      }}
-                      className="flex-1 p-3 bg-zinc-900 border border-zinc-800 rounded-lg text-xs font-mono text-zinc-300 focus:outline-none focus:border-zinc-700 resize-none leading-relaxed"
-                    />
+                          }, 200);
+                        }}
+                        className="flex-1 p-3 bg-zinc-900 border border-zinc-800 rounded-lg text-xs font-mono text-zinc-300 focus:outline-none focus:border-zinc-700 resize-none leading-relaxed"
+                      />
+                    )}
                     {showEnvSuggestions &&
                       envAutocompleteField === 'body' &&
                       envSuggestions.length > 0 && (
