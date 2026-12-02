@@ -492,13 +492,15 @@ const CollectionsExplorer: React.FC<CollectionsExplorerProps> = ({
                     <div className="flex items-center gap-1.5 min-w-0 flex-1">
                       <span
                         className={`text-[9px] font-extrabold px-1 py-0.5 rounded flex-shrink-0 w-11 text-center border
-                        ${req.method === 'GET' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : ''}
-                        ${req.method === 'POST' ? 'bg-amber-500/10 text-amber-400 border-amber-500/20' : ''}
-                        ${req.method === 'PUT' ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20' : ''}
-                        ${req.method === 'PATCH' ? 'bg-sky-500/10 text-sky-400 border-sky-500/20' : ''}
-                        ${req.method === 'DELETE' ? 'bg-rose-500/10 text-rose-400 border-rose-500/20' : ''}
-                        ${req.method === 'QUERY' ? 'bg-purple-500/10 text-purple-400 border-purple-500/20' : ''}
-                      `}
+  ${req.method === 'GET' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : ''}
+  ${req.method === 'POST' ? 'bg-amber-500/10 text-amber-400 border-amber-500/20' : ''}
+  ${req.method === 'PUT' ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20' : ''}
+  ${req.method === 'PATCH' ? 'bg-sky-500/10 text-sky-400 border-sky-500/20' : ''}
+  ${req.method === 'DELETE' ? 'bg-rose-500/10 text-rose-400 border-rose-500/20' : ''}
+  ${req.method === 'QUERY' ? 'bg-purple-500/10 text-purple-400 border-purple-500/20' : ''}
+  ${req.method === 'HEAD' ? 'bg-teal-500/10 text-teal-400 border-teal-500/20' : ''}
+  ${req.method === 'OPTIONS' ? 'bg-gray-500/10 text-gray-400 border-gray-500/20' : ''}
+`}
                       >
                         {req.method}
                       </span>

@@ -37,6 +37,10 @@ const HistorySidebar: React.FC<HistorySidebarProps> = ({ workspaceId, onSelectHi
         return 'text-rose-400 bg-rose-500/10';
       case 'QUERY':
         return 'text-purple-400 bg-purple-500/10';
+      case 'HEAD':
+        return 'text-teal-400 bg-teal-500/10';
+      case 'OPTIONS':
+        return 'text-gray-400 bg-gray-500/10';
       default:
         return 'text-gray-400 bg-gray-500/10';
     }
