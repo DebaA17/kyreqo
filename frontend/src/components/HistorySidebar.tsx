@@ -13,6 +13,7 @@ const HistorySidebar: React.FC<HistorySidebarProps> = ({ workspaceId, onSelectHi
   const { history, fetchHistory, deleteHistoryEntry, clearHistory, isLoading } = useHistoryStore();
   const { isAuthenticated } = useAuthStore();
   const [searchQuery, setSearchQuery] = useState('');
+  const [methodFilter, setMethodFilter] = useState<string>('ALL');
   const [isExpanded, setIsExpanded] = useState(true);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [deleteItemId, setDeleteItemId] = useState<string | null>(null);
@@ -137,6 +138,23 @@ const HistorySidebar: React.FC<HistorySidebarProps> = ({ workspaceId, onSelectHi
               )}
             </div>
           )}
+          {isAuthenticated && history.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 mb-2">
+              {['ALL', 'GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'].map(m => (
+                <button
+                  key={m}
+                  onClick={() => setMethodFilter(m)}
+                  className={`text-[10px] font-bold px-2 py-0.5 rounded transition-colors ${
+                    methodFilter === m
+                      ? 'bg-indigo-600 text-white'
+                      : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700 hover:text-zinc-200'
+                  }`}
+                >
+                  {m}
+                </button>
+              ))}
+            </div>
+          )}
 
           <div className="flex-1 overflow-y-auto">
             {!isAuthenticated ? (
@@ -154,11 +172,16 @@ const HistorySidebar: React.FC<HistorySidebarProps> = ({ workspaceId, onSelectHi
             ) : (
               <div className="space-y-1.5">
                 {(() => {
-                  const filteredHistory = history.filter(
-                    item =>
+                  const filteredHistory = history.filter(item => {
+                    const matchesSearch =
                       item.url.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                      item.method.toLowerCase().includes(searchQuery.toLowerCase())
-                  );
+                      item.method.toLowerCase().includes(searchQuery.toLowerCase());
+
+                    const matchesMethod =
+                      methodFilter === 'ALL' || item.method.toUpperCase() === methodFilter;
+
+                    return matchesSearch && matchesMethod;
+                  });
 
                   if (searchQuery && filteredHistory.length === 0) {
                     return (
@@ -232,7 +255,6 @@ const HistorySidebar: React.FC<HistorySidebarProps> = ({ workspaceId, onSelectHi
         </>
       )}
 
-      {/* Delete Single Entry Confirmation Modal */}
       {deleteItemId && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 transition-opacity duration-200">
           <div className="bg-zinc-950 border border-zinc-800/80 rounded-xl p-5 w-full max-w-sm shadow-2xl transform scale-100 transition-all duration-200">
@@ -264,7 +286,6 @@ const HistorySidebar: React.FC<HistorySidebarProps> = ({ workspaceId, onSelectHi
         </div>
       )}
 
-      {/* Clear History Confirmation Modal */}
       {showClearConfirm && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 transition-opacity duration-200">
           <div className="bg-zinc-950 border border-zinc-800/80 rounded-xl p-5 w-full max-w-sm shadow-2xl transform scale-100 transition-all duration-200">
