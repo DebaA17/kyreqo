@@ -16,7 +16,8 @@ Built with Django REST Framework.
    ```bash
    pip install -r requirements.txt
    ```
-3. Run migrations and start server:
+3. Configure database & run migrations:
+   By default, Django connects to **PostgreSQL** (`kyreqo` on `localhost:5432`). To use SQLite instead, set `USE_SQLITE=True` in `backend/.env` or prefix your commands with `USE_SQLITE=True`.
    ```bash
    python3 manage.py migrate
    python3 manage.py runserver

@@ -24,25 +24,20 @@
   </a>
 </p>
 
-## 🛠️ Tech Stack
-
-- **Frontend:** React (Vite), TypeScript, Tailwind CSS, Zustand
-- **Backend:** Python, Django REST Framework
-- **Database:** PostgreSQL (Production) / SQLite (Local Default)
-- **Tooling & DevOps:** Docker, Docker Compose, pnpm
-
 ## ✨ Features
 
 - **🗂️ Workspaces:** Keep your projects organized with isolated environments and collections.
-- **📂 Collections & Requests:** Build, order, and save your API requests into folders.
-- **🔐 Environment Variables:** Define, switch, and reference dynamic variables easily across your headers and bodies.
+- **📂 Collections & Requests:** Build, order, and save your API requests into folders with full HTTP method support (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS`, `QUERY`).
+- **🔐 Environment Variables & Secrets:** Define, switch, and reference dynamic variables across headers and bodies, with secret masking and visibility toggles.
 - **⚡ Real-Time WebSockets:** Connect to `ws://` and `wss://` endpoints, stream live messages, auto-format JSON, and monitor real-time message streams with timestamps.
 - **🔮 GraphQL Client & Query Runner:** Compose queries, mutations, and variables with formatted JSON responses and error detection directly in the workspace.
 - **📊 API Latency & Performance Benchmarker:** Run batch performance tests against HTTP endpoints to measure average response time, min/max latency, throughput (req/s), and status code distributions.
-- **↺ Quick Restore & History:** Auto-save request history and instantly restore previous request parameters with a single click.
-- **🛡️ SSRF-Hardened Proxy:** Run requests securely through a backend proxy that blocks Server-Side Request Forgery (SSRF) bypasses and bypasses client CORS blocks.
+- **⌨️ cURL Import & Export:** Paste any cURL command to auto-populate requests, or copy/save any request as a cURL command.
+- **↺ Quick Restore & History:** Auto-save request history, filter by HTTP method or URL, and restore previous request parameters with a single click.
+- **🛡️ SSRF-Hardened Proxy & 2FA:** Route requests through a backend proxy that blocks SSRF bypasses and resolves CORS, secured with TOTP Two-Factor Authentication.
 - **✉️ Postman Collection Import:** Upload your existing Postman Collection v2.1 JSON files to seamlessly import your requests, folder hierarchy, headers, and query parameters directly into a workspace.
-- **🧭 Interactive Onboarding Wizard:** A step-by-step guided tour for new users to help them understand the application layout and start testing APIs instantly
+- **📱 Installable PWA:** Install Kyreqo as a standalone desktop or mobile app via web manifest support.
+- **🧭 Interactive Onboarding Wizard:** A step-by-step guided tour for new users to help them understand the application layout and start testing APIs instantly.
 
 ---
 
