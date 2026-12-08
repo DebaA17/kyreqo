@@ -4,6 +4,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.views import APIView
 import pyotp
 from django.contrib.auth import get_user_model
+from apps.common.encryption import encrypt_value, decrypt_value
 from .serializers import (
     RegisterSerializer,
     UserSerializer,
@@ -118,7 +119,7 @@ class CustomTokenObtainPairView(TokenObtainPairView):
                             {"detail": "Too many failed attempts. Please try again later."},
                             status=status.HTTP_429_TOO_MANY_REQUESTS
                         )
-                    totp = pyotp.TOTP(user.two_factor_secret)
+                    totp = pyotp.TOTP(decrypt_value(user.two_factor_secret))
                     if not totp.verify(code, valid_window=1):
                         cache.set(attempts_key, failed_attempts + 1, timeout=300)
                         LoginAttempt.objects.create(
@@ -208,7 +209,7 @@ class TwoFactorSetupView(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
         secret = pyotp.random_base32()
-        user.two_factor_secret = secret
+        user.two_factor_secret = encrypt_value(secret)
         user.save(update_fields=['two_factor_secret'])
         totp = pyotp.TOTP(secret)
         otpauth_url = totp.provisioning_uri(name=user.email, issuer_name='Kyreqo')
@@ -234,7 +235,7 @@ class TwoFactorVerifyView(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        totp = pyotp.TOTP(user.two_factor_secret)
+        totp = pyotp.TOTP(decrypt_value(user.two_factor_secret))
         if not totp.verify(code, valid_window=1):
             return Response(
                 {'detail': 'Invalid two-factor authentication code.'},
@@ -272,7 +273,7 @@ class TwoFactorDisableView(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        totp = pyotp.TOTP(user.two_factor_secret)
+        totp = pyotp.TOTP(decrypt_value(user.two_factor_secret))
         if not totp.verify(code, valid_window=1):
             return Response(
                 {'detail': 'Invalid two-factor authentication code.'},
@@ -330,7 +331,7 @@ class TwoFactorLoginView(APIView):
                 status=status.HTTP_429_TOO_MANY_REQUESTS
             )
 
-        totp = pyotp.TOTP(user.two_factor_secret)
+        totp = pyotp.TOTP(decrypt_value(user.two_factor_secret))
         if not totp.verify(code, valid_window=1):
             cache.set(attempts_key, failed_attempts + 1, timeout=300)
             LoginAttempt.objects.create(

@@ -123,3 +123,24 @@ class EnvironmentTests(APITestCase):
         self.client.force_authenticate(user=self.owner)
         response = self.client.delete(self.detail_url)
         self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+
+    def test_variables_encrypted_at_rest_and_decrypted_in_api(self):
+        from apps.common.encryption import ENCRYPTION_PREFIX
+        self.environment.refresh_from_db()
+        raw_val = self.environment.variables[1]['value']
+        self.assertTrue(raw_val.startswith(ENCRYPTION_PREFIX))
+        self.assertNotEqual(raw_val, "dev-token-xyz")
+
+        self.client.force_authenticate(user=self.owner)
+        response = self.client.get(self.detail_url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data['variables'][1]['value'], "dev-token-xyz")
+
+    def test_legacy_unencrypted_variables_backward_compatible(self):
+        Environment.objects.filter(id=self.environment.id).update(
+            variables=[{"key": "legacy", "value": "plain-legacy-value", "enabled": True}]
+        )
+        self.client.force_authenticate(user=self.owner)
+        response = self.client.get(self.detail_url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data['variables'][0]['value'], "plain-legacy-value")

@@ -49,7 +49,7 @@ class CustomUser(AbstractUser):
         help_text="Whether the user has completed the onboarding wizard"
     )
     two_factor_enabled = models.BooleanField(default=False)
-    two_factor_secret = models.CharField(max_length=64, blank=True, default='')
+    two_factor_secret = models.CharField(max_length=255, blank=True, default='')
 
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = []
