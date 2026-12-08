@@ -1,12 +1,18 @@
 from rest_framework import serializers
 from .models import Environment
 from apps.workspaces.models import WorkspaceMember
+from apps.common.encryption import decrypt_variables_list
 
 class EnvironmentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Environment
         fields = ['id', 'workspace', 'name', 'variables', 'created_at', 'updated_at']
         read_only_fields = ['id', 'created_at', 'updated_at']
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data['variables'] = decrypt_variables_list(data.get('variables'))
+        return data
 
     def validate_workspace(self, value):
         request = self.context.get('request')

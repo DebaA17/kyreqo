@@ -185,8 +185,11 @@ class TwoFactorAPITests(APITestCase):
         self.assertIn('otpauth_url', response.data)
         self.assertIn('Kyreqo', response.data['otpauth_url'])
 
+        from apps.common.encryption import ENCRYPTION_PREFIX, decrypt_value
         self.user.refresh_from_db()
-        self.assertEqual(self.user.two_factor_secret, response.data['secret'])
+        self.assertTrue(self.user.two_factor_secret.startswith(ENCRYPTION_PREFIX))
+        self.assertNotEqual(self.user.two_factor_secret, response.data['secret'])
+        self.assertEqual(decrypt_value(self.user.two_factor_secret), response.data['secret'])
         self.assertFalse(self.user.two_factor_enabled)
 
     def test_two_factor_setup_unauthenticated(self):
