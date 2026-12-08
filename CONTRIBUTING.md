@@ -18,6 +18,9 @@ All development scripts should be run from the repository root using the workspa
 
 ### Backend Local Setup
 
+> [!NOTE]
+> By default, the backend uses **PostgreSQL** locally (`kyreqo` database on `localhost:5432`). Make sure PostgreSQL is running, or set `USE_SQLITE=True` in `backend/.env` if you prefer using SQLite locally.
+
 1. **Create the virtual environment, install dependencies, and run migrations**:
    ```bash
    pnpm backend:setup
