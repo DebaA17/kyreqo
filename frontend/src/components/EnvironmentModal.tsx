@@ -68,8 +68,9 @@ const EnvironmentModal: React.FC<EnvironmentModalProps> = ({ isOpen, onClose, wo
     setVariables([...variables, { key: '', value: '', enabled: true, is_secret: true }]);
   };
 
-  const handleRemoveVariable = (index: number) => {
-    setVariables(variables.filter((_, i) => i !== index));
+  const handleRemoveVariable = async (index: number) => {
+    const updated = variables.filter((_, i) => i !== index);
+    setVariables(updated);
 
     setVisibleRows(prev => {
       const newRows = { ...prev };
@@ -77,6 +78,13 @@ const EnvironmentModal: React.FC<EnvironmentModalProps> = ({ isOpen, onClose, wo
       return newRows;
     });
     setCopiedIndex(null);
+
+    if (selectedEnvId) {
+      const result = await updateEnvironment(selectedEnvId, { variables: updated });
+      if (result) {
+        await fetchEnvironments(workspaceId);
+      }
+    }
   };
   const toggleVisibility = (index: number) => {
     setVisibleRows(prev => ({ ...prev, [index]: !prev[index] }));
@@ -622,7 +630,7 @@ const EnvironmentModal: React.FC<EnvironmentModalProps> = ({ isOpen, onClose, wo
               ) : (
                 'this variable'
               )}
-              ? Once saved, it will be permanently removed.
+              ? This action cannot be undone.
             </p>
             <div className="flex justify-end gap-2.5">
               <button
@@ -634,9 +642,10 @@ const EnvironmentModal: React.FC<EnvironmentModalProps> = ({ isOpen, onClose, wo
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  handleRemoveVariable(deleteVarIndex);
+                onClick={async () => {
+                  const indexToRemove = deleteVarIndex;
                   setDeleteVarIndex(null);
+                  await handleRemoveVariable(indexToRemove);
                 }}
                 className="px-3.5 py-2 text-xs font-semibold bg-red-600 hover:bg-red-500 text-white rounded-lg transition shadow-md shadow-red-950/20"
               >
