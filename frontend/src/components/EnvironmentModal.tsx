@@ -185,24 +185,41 @@ const EnvironmentModal: React.FC<EnvironmentModalProps> = ({ isOpen, onClose, wo
       try {
         const json = JSON.parse(e.target?.result as string);
 
-        if (!json.variables || !Array.isArray(json.variables)) {
+        if (!json || typeof json !== 'object' || !Array.isArray(json.variables)) {
           alert('Invalid JSON format. Expected an object with a "variables" array.');
           return;
         }
 
         const isValid = json.variables.every(
-          (v: { key: string; value: string }) =>
-            typeof v.key === 'string' && typeof v.value === 'string'
+          (v: unknown) =>
+            v !== null &&
+            typeof v === 'object' &&
+            typeof (v as { key?: unknown }).key === 'string' &&
+            typeof (v as { value?: unknown }).value === 'string' &&
+            ((v as { enabled?: unknown }).enabled === undefined ||
+              typeof (v as { enabled?: unknown }).enabled === 'boolean') &&
+            ((v as { is_secret?: unknown }).is_secret === undefined ||
+              typeof (v as { is_secret?: unknown }).is_secret === 'boolean')
         );
         if (!isValid) {
-          alert('Invalid variable format. Each variable needs a "key" and "value".');
+          alert(
+            'Invalid variable format. Each variable needs string "key" and "value" fields, and optional boolean "enabled" and "is_secret" fields.'
+          );
           return;
         }
 
-        setVariables(json.variables);
-        if (json.name) {
-          setEnvName(json.name);
-        }
+        const normalizedVariables = json.variables.map(
+          (v: { key: string; value: string; enabled?: boolean; is_secret?: boolean }) => ({
+            key: v.key,
+            value: v.value,
+            enabled: typeof v.enabled === 'boolean' ? v.enabled : true,
+            is_secret: typeof v.is_secret === 'boolean' ? v.is_secret : false,
+          })
+        );
+
+        setVariables(normalizedVariables);
+        setVisibleRows({});
+        setCopiedIndex(null);
 
         alert('Environment variables imported successfully!');
       } catch (err) {
