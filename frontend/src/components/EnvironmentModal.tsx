@@ -28,6 +28,11 @@ const EnvironmentModal: React.FC<EnvironmentModalProps> = ({ isOpen, onClose, wo
   const [isCreatingNew, setIsCreatingNew] = useState(false);
   const [newEnvName, setNewEnvName] = useState('');
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleteVarIndex, setDeleteVarIndex] = useState<number | null>(null);
+  const [importStatus, setImportStatus] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
   const [visibleRows, setVisibleRows] = useState<Record<number, boolean>>({});
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
 
@@ -55,14 +60,17 @@ const EnvironmentModal: React.FC<EnvironmentModalProps> = ({ isOpen, onClose, wo
 
     setVisibleRows({});
     setCopiedIndex(null);
+    setImportStatus(null);
+    setDeleteVarIndex(null);
   }, [selectedEnvId, environments]);
 
   const handleAddVariable = () => {
     setVariables([...variables, { key: '', value: '', enabled: true, is_secret: true }]);
   };
 
-  const handleRemoveVariable = (index: number) => {
-    setVariables(variables.filter((_, i) => i !== index));
+  const handleRemoveVariable = async (index: number) => {
+    const updated = variables.filter((_, i) => i !== index);
+    setVariables(updated);
 
     setVisibleRows(prev => {
       const newRows = { ...prev };
@@ -70,6 +78,13 @@ const EnvironmentModal: React.FC<EnvironmentModalProps> = ({ isOpen, onClose, wo
       return newRows;
     });
     setCopiedIndex(null);
+
+    if (selectedEnvId) {
+      const result = await updateEnvironment(selectedEnvId, { variables: updated });
+      if (result) {
+        await fetchEnvironments(workspaceId);
+      }
+    }
   };
   const toggleVisibility = (index: number) => {
     setVisibleRows(prev => ({ ...prev, [index]: !prev[index] }));
@@ -154,12 +169,122 @@ const EnvironmentModal: React.FC<EnvironmentModalProps> = ({ isOpen, onClose, wo
 
   if (!isOpen) return null;
 
+  const handleExport = () => {
+    if (!envName) {
+      setImportStatus({
+        type: 'error',
+        message: 'Please select or create an environment first.',
+      });
+      return;
+    }
+
+    const exportData = {
+      name: envName,
+      variables: variables,
+    };
+
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `environment-${envName}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImport = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const json = JSON.parse(e.target?.result as string);
+
+        if (!json || typeof json !== 'object' || !Array.isArray(json.variables)) {
+          setImportStatus({
+            type: 'error',
+            message: 'Invalid JSON format. Expected an object with a "variables" array.',
+          });
+          return;
+        }
+
+        const isValid = json.variables.every(
+          (v: unknown) =>
+            v !== null &&
+            typeof v === 'object' &&
+            typeof (v as { key?: unknown }).key === 'string' &&
+            typeof (v as { value?: unknown }).value === 'string' &&
+            ((v as { enabled?: unknown }).enabled === undefined ||
+              typeof (v as { enabled?: unknown }).enabled === 'boolean') &&
+            ((v as { is_secret?: unknown }).is_secret === undefined ||
+              typeof (v as { is_secret?: unknown }).is_secret === 'boolean')
+        );
+        if (!isValid) {
+          setImportStatus({
+            type: 'error',
+            message:
+              'Invalid variable format. Each variable needs string "key" and "value" fields, and optional boolean "enabled" and "is_secret" fields.',
+          });
+          return;
+        }
+
+        const normalizedVariables = json.variables.map(
+          (v: { key: string; value: string; enabled?: boolean; is_secret?: boolean }) => ({
+            key: v.key,
+            value: v.value,
+            enabled: typeof v.enabled === 'boolean' ? v.enabled : true,
+            is_secret: typeof v.is_secret === 'boolean' ? v.is_secret : false,
+          })
+        );
+
+        setVariables(normalizedVariables);
+        setVisibleRows({});
+        setCopiedIndex(null);
+
+        setImportStatus({
+          type: 'success',
+          message: 'Environment variables imported. Click Save Changes to persist.',
+        });
+        setTimeout(() => {
+          setImportStatus(prev => (prev?.type === 'success' ? null : prev));
+        }, 4000);
+      } catch {
+        setImportStatus({
+          type: 'error',
+          message: 'Failed to parse JSON file. Please check the file format.',
+        });
+      }
+    };
+    reader.readAsText(file);
+
+    event.target.value = '';
+  };
   return (
     <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4">
       <div className="bg-gray-900 rounded-lg w-full max-w-4xl max-h-[90vh] flex flex-col">
         {}
         <div className="flex items-center justify-between p-4 border-b border-gray-700">
           <h2 className="text-lg font-semibold text-white">Environment Variables</h2>
+
+          {selectedEnvId && (
+            <div className="flex items-center gap-2">
+              <button
+                onClick={handleExport}
+                className="px-3 py-1.5 text-xs font-medium bg-gray-800 text-gray-300 rounded-lg hover:bg-gray-700 transition"
+              >
+                Export JSON
+              </button>
+
+              <label className="px-3 py-1.5 text-xs font-medium bg-gray-800 text-gray-300 rounded-lg hover:bg-gray-700 transition cursor-pointer">
+                Import JSON
+                <input type="file" accept=".json" onChange={handleImport} className="hidden" />
+              </label>
+            </div>
+          )}
+
           <button onClick={onClose} className="p-1 hover:bg-gray-700 rounded transition">
             <X className="h-5 w-5 text-gray-400" />
           </button>
@@ -171,6 +296,32 @@ const EnvironmentModal: React.FC<EnvironmentModalProps> = ({ isOpen, onClose, wo
             <span>{error}</span>
             <button onClick={clearError} className="text-red-300 hover:text-red-100">
               ×
+            </button>
+          </div>
+        )}
+
+        {importStatus && (
+          <div
+            className={`mx-4 mt-4 px-3 py-2 rounded-lg border text-xs flex items-center justify-between ${
+              importStatus.type === 'success'
+                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                : 'bg-red-900/50 border-red-500 text-red-200'
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              {importStatus.type === 'success' ? (
+                <Check className="h-4 w-4 text-emerald-400 flex-shrink-0" />
+              ) : (
+                <AlertCircle className="h-4 w-4 text-red-400 flex-shrink-0" />
+              )}
+              <span>{importStatus.message}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setImportStatus(null)}
+              className="opacity-70 hover:opacity-100 transition ml-2"
+            >
+              <X className="h-3.5 w-3.5" />
             </button>
           </div>
         )}
@@ -395,8 +546,10 @@ const EnvironmentModal: React.FC<EnvironmentModalProps> = ({ isOpen, onClose, wo
                               </td>
                               <td className="py-1.5 text-center">
                                 <button
-                                  onClick={() => handleRemoveVariable(index)}
+                                  type="button"
+                                  onClick={() => setDeleteVarIndex(index)}
                                   className="p-1 hover:bg-red-900/30 rounded transition"
+                                  title="Delete variable"
                                 >
                                   <Trash2 className="h-3.5 w-3.5 text-red-400/60 hover:text-red-400" />
                                 </button>
@@ -454,6 +607,46 @@ const EnvironmentModal: React.FC<EnvironmentModalProps> = ({ isOpen, onClose, wo
               </button>
               <button
                 onClick={confirmDelete}
+                className="px-3.5 py-2 text-xs font-semibold bg-red-600 hover:bg-red-500 text-white rounded-lg transition shadow-md shadow-red-950/20"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {deleteVarIndex !== null && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[60] p-4 animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 w-full max-w-sm shadow-2xl">
+            <div className="flex items-center gap-3 text-red-500 mb-3">
+              <AlertCircle className="h-5 w-5" />
+              <h3 className="text-base font-semibold text-white">Delete Variable</h3>
+            </div>
+            <p className="text-xs text-zinc-400 leading-relaxed mb-6">
+              Are you sure you want to delete{' '}
+              {variables[deleteVarIndex]?.key ? (
+                <span className="text-zinc-200 font-medium">"{variables[deleteVarIndex].key}"</span>
+              ) : (
+                'this variable'
+              )}
+              ? This action cannot be undone.
+            </p>
+            <div className="flex justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setDeleteVarIndex(null)}
+                className="px-3.5 py-2 text-xs font-semibold text-zinc-400 hover:text-white transition"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const indexToRemove = deleteVarIndex;
+                  setDeleteVarIndex(null);
+                  await handleRemoveVariable(indexToRemove);
+                }}
                 className="px-3.5 py-2 text-xs font-semibold bg-red-600 hover:bg-red-500 text-white rounded-lg transition shadow-md shadow-red-950/20"
               >
                 Delete
