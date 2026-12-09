@@ -154,12 +154,88 @@ const EnvironmentModal: React.FC<EnvironmentModalProps> = ({ isOpen, onClose, wo
 
   if (!isOpen) return null;
 
+  const handleExport = () => {
+    if (!envName) {
+      alert('Please select or create an environment first.');
+      return;
+    }
+
+    const exportData = {
+      name: envName,
+      variables: variables,
+    };
+
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `environment-${envName}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImport = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const json = JSON.parse(e.target?.result as string);
+
+        if (!json.variables || !Array.isArray(json.variables)) {
+          alert('Invalid JSON format. Expected an object with a "variables" array.');
+          return;
+        }
+
+        const isValid = json.variables.every(
+          (v: { key: string; value: string }) =>
+            typeof v.key === 'string' && typeof v.value === 'string'
+        );
+        if (!isValid) {
+          alert('Invalid variable format. Each variable needs a "key" and "value".');
+          return;
+        }
+
+        setVariables(json.variables);
+        if (json.name) {
+          setEnvName(json.name);
+        }
+
+        alert('Environment variables imported successfully!');
+      } catch (err) {
+        alert('Failed to parse JSON file. Please check the file format.');
+      }
+    };
+    reader.readAsText(file);
+
+    event.target.value = '';
+  };
   return (
     <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4">
       <div className="bg-gray-900 rounded-lg w-full max-w-4xl max-h-[90vh] flex flex-col">
         {}
         <div className="flex items-center justify-between p-4 border-b border-gray-700">
           <h2 className="text-lg font-semibold text-white">Environment Variables</h2>
+
+          {selectedEnvId && (
+            <div className="flex items-center gap-2">
+              <button
+                onClick={handleExport}
+                className="px-3 py-1.5 text-xs font-medium bg-gray-800 text-gray-300 rounded-lg hover:bg-gray-700 transition"
+              >
+                Export JSON
+              </button>
+
+              <label className="px-3 py-1.5 text-xs font-medium bg-gray-800 text-gray-300 rounded-lg hover:bg-gray-700 transition cursor-pointer">
+                Import JSON
+                <input type="file" accept=".json" onChange={handleImport} className="hidden" />
+              </label>
+            </div>
+          )}
+
           <button onClick={onClose} className="p-1 hover:bg-gray-700 rounded transition">
             <X className="h-5 w-5 text-gray-400" />
           </button>
