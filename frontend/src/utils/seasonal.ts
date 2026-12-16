@@ -24,21 +24,43 @@ export function triggerChristmasConfetti(): void {
   if (prefersReducedMotion()) return;
 
   try {
-    const emojis = ['🎄', '🎅', '🎁', '⭐', '❄️'];
-    const shapes =
+    const colors = ['#ef4444', '#10b981', '#fbbf24', '#ffffff', '#6366f1'];
+    const emojis = ['🎄', '🎅', '🎁', '❄️', '✨'];
+    const emojiShapes =
       typeof confetti.shapeFromText === 'function'
-        ? emojis.map(text => confetti.shapeFromText({ text, scalar: 2 }))
-        : undefined;
+        ? emojis.map(text => confetti.shapeFromText({ text, scalar: 2.2 }))
+        : [];
 
     confetti({
-      particleCount: 60,
-      spread: 85,
-      origin: { y: 0.25 },
-      scalar: 1.5,
-      ticks: 200,
+      particleCount: 45,
+      angle: 60,
+      spread: 65,
+      origin: { x: 0, y: 0.65 },
+      colors,
       zIndex: 10000,
-      ...(shapes ? { shapes } : {}),
     });
+
+    confetti({
+      particleCount: 45,
+      angle: 120,
+      spread: 65,
+      origin: { x: 1, y: 0.65 },
+      colors,
+      zIndex: 10000,
+    });
+
+    if (emojiShapes.length > 0) {
+      confetti({
+        particleCount: 28,
+        spread: 100,
+        startVelocity: 38,
+        origin: { x: 0.5, y: 0.35 },
+        shapes: emojiShapes,
+        scalar: 1.8,
+        ticks: 220,
+        zIndex: 10000,
+      });
+    }
   } catch {
     void 0;
   }

@@ -53,10 +53,10 @@ describe('SeasonalSnowfall', () => {
     const { rerender } = render(<SeasonalSnowfall />);
     expect(screen.getByTestId('snowfall')).toBeInTheDocument();
     vi.advanceTimersByTime(600);
-    expect(confetti).toHaveBeenCalledTimes(1);
+    expect(confetti).toHaveBeenCalledTimes(3);
 
     rerender(<SeasonalSnowfall />);
     vi.advanceTimersByTime(600);
-    expect(confetti).toHaveBeenCalledTimes(1);
+    expect(confetti).toHaveBeenCalledTimes(3);
   });
 });
