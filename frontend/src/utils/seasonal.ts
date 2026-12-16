@@ -1,5 +1,17 @@
 import confetti from 'canvas-confetti';
 
+let confettiInstance: confetti.CreateTypes | null = null;
+
+function getConfetti(): confetti.CreateTypes {
+  if (!confettiInstance) {
+    confettiInstance = confetti.create(undefined, {
+      resize: true,
+      useWorker: false,
+    });
+  }
+  return confettiInstance;
+}
+
 export function isWinterSeason(now: Date = new Date()): boolean {
   const month = now.getMonth();
   const date = now.getDate();
@@ -24,6 +36,7 @@ export function triggerChristmasConfetti(): void {
   if (prefersReducedMotion()) return;
 
   try {
+    const fire = getConfetti();
     const colors = ['#ef4444', '#10b981', '#fbbf24', '#ffffff', '#6366f1'];
     const emojis = ['🎄', '🎅', '🎁', '❄️', '✨'];
     const emojiShapes =
@@ -31,7 +44,7 @@ export function triggerChristmasConfetti(): void {
         ? emojis.map(text => confetti.shapeFromText({ text, scalar: 2.2 }))
         : [];
 
-    confetti({
+    fire({
       particleCount: 45,
       angle: 60,
       spread: 65,
@@ -40,7 +53,7 @@ export function triggerChristmasConfetti(): void {
       zIndex: 10000,
     });
 
-    confetti({
+    fire({
       particleCount: 45,
       angle: 120,
       spread: 65,
@@ -50,7 +63,7 @@ export function triggerChristmasConfetti(): void {
     });
 
     if (emojiShapes.length > 0) {
-      confetti({
+      fire({
         particleCount: 28,
         spread: 100,
         startVelocity: 38,

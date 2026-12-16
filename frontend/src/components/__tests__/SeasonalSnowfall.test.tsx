@@ -11,8 +11,12 @@ vi.mock('react-snowfall', () => ({
 }));
 
 vi.mock('canvas-confetti', () => {
-  const fn = vi.fn() as ReturnType<typeof vi.fn> & { shapeFromText: ReturnType<typeof vi.fn> };
+  const fn = vi.fn() as ReturnType<typeof vi.fn> & {
+    shapeFromText: ReturnType<typeof vi.fn>;
+    create: ReturnType<typeof vi.fn>;
+  };
   fn.shapeFromText = vi.fn(({ text }: { text: string }) => ({ type: 'text', text }));
+  fn.create = vi.fn(() => fn);
   return { default: fn };
 });
 
