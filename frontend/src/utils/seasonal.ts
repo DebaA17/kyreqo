@@ -31,11 +31,12 @@ export function triggerChristmasConfetti(): void {
         : undefined;
 
     confetti({
-      particleCount: 55,
-      spread: 80,
+      particleCount: 60,
+      spread: 85,
       origin: { y: 0.25 },
-      scalar: 1.4,
-      ticks: 180,
+      scalar: 1.5,
+      ticks: 200,
+      zIndex: 10000,
       ...(shapes ? { shapes } : {}),
     });
   } catch {

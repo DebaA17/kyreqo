@@ -21,7 +21,10 @@ export default function SeasonalSnowfall() {
     try {
       if (sessionStorage.getItem(CHRISTMAS_STORAGE_KEY)) return;
       sessionStorage.setItem(CHRISTMAS_STORAGE_KEY, '1');
-      triggerChristmasConfetti();
+      const timer = setTimeout(() => {
+        triggerChristmasConfetti();
+      }, 600);
+      return () => clearTimeout(timer);
     } catch {
       void 0;
     }
