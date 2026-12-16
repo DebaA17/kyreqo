@@ -46,6 +46,7 @@ import TwoFactorSettings from '../components/TwoFactorSettings';
 import KeyboardShortcutsModal from '../components/KeyboardShortcutsModal';
 import ImportCurlModal from '../components/ImportCurlModal';
 import { ParsedCurl } from '../utils/curlParser';
+import { isChristmasSeason, triggerChristmasConfetti } from '../utils/seasonal';
 
 interface RequestHeader {
   key: string;
@@ -974,9 +975,26 @@ export default function Dashboard() {
       {}
       <header className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 px-6 py-4 bg-[#0d0d11] border-b border-[#1f1f29] shadow-sm select-none">
         <div className="flex items-center justify-between md:justify-start gap-3">
-          <div className="flex items-center gap-3">
-            <div className="h-9 w-9 bg-gradient-to-tr from-indigo-500 to-violet-600 rounded-lg flex items-center justify-center shadow-lg shadow-indigo-500/20">
+          <div
+            className={`flex items-center gap-3 ${isChristmasSeason() ? 'cursor-pointer' : ''}`}
+            onClick={() => {
+              if (isChristmasSeason()) triggerChristmasConfetti();
+            }}
+            title={isChristmasSeason() ? 'Happy Holidays! Click for festive confetti' : undefined}
+          >
+            <div className="relative h-9 w-9 bg-gradient-to-tr from-indigo-500 to-violet-600 rounded-lg flex items-center justify-center shadow-lg shadow-indigo-500/20">
               <Send className="h-5 w-5 text-white transform -rotate-45" />
+              {isChristmasSeason() && (
+                <svg
+                  viewBox="0 0 32 32"
+                  className="absolute -top-3 -right-2.5 h-6 w-6 rotate-12 pointer-events-none drop-shadow"
+                  aria-hidden="true"
+                >
+                  <path d="M6 21 C8 9, 18 4, 27 11 L21 21 Z" fill="#ef4444" />
+                  <circle cx="27" cy="11" r="3" fill="#ffffff" />
+                  <rect x="4" y="19" width="19" height="4.5" rx="2.2" fill="#ffffff" />
+                </svg>
+              )}
             </div>
             <div>
               <h1 className="text-xl font-bold tracking-tight bg-gradient-to-r from-white via-slate-100 to-slate-400 bg-clip-text text-transparent">

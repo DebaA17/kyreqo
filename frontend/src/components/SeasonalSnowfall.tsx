@@ -1,13 +1,31 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import Snowfall from 'react-snowfall';
+import {
+  isChristmasSeason,
+  isWinterSeason,
+  prefersReducedMotion,
+  triggerChristmasConfetti,
+} from '../utils/seasonal';
+
+const CHRISTMAS_STORAGE_KEY = 'kyreqo-christmas-confetti';
 
 export default function SeasonalSnowfall() {
   const now = new Date();
-  const month = now.getMonth();
-  const date = now.getDate();
+  const winterActive = isWinterSeason(now);
+  const christmasActive = isChristmasSeason(now);
+  const reducedMotion = prefersReducedMotion();
 
-  const isWinterSeason =
-    (month === 10 && date >= 1) || month === 11 || month === 0 || (month === 1 && date <= 28);
+  useEffect(() => {
+    if (!christmasActive || reducedMotion) return;
+
+    try {
+      if (sessionStorage.getItem(CHRISTMAS_STORAGE_KEY)) return;
+      sessionStorage.setItem(CHRISTMAS_STORAGE_KEY, '1');
+      triggerChristmasConfetti();
+    } catch {
+      void 0;
+    }
+  }, [christmasActive, reducedMotion]);
 
   const snowflakeImages = useMemo(() => {
     const snowflakeImage = new Image();
@@ -15,7 +33,7 @@ export default function SeasonalSnowfall() {
     return [snowflakeImage];
   }, []);
 
-  if (!isWinterSeason) {
+  if (!winterActive || reducedMotion) {
     return null;
   }
 
