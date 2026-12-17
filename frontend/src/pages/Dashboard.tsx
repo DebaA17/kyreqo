@@ -19,6 +19,9 @@ import {
   Globe,
   Zap,
   HelpCircle,
+  Eye,
+  EyeOff,
+  Key,
 } from 'lucide-react';
 import GraphQLPanel from '../components/GraphQLPanel';
 import WebSocketPanel from '../components/WebSocketPanel';
@@ -256,6 +259,11 @@ export default function Dashboard() {
   const [activeTab, setActiveTab] = useState<'params' | 'headers' | 'body' | 'auth' | 'settings'>(
     'headers'
   );
+  const [authType, setAuthType] = useState<'none' | 'bearer' | 'basic'>('none');
+  const [authBearerToken, setAuthBearerToken] = useState('');
+  const [authBasicUsername, setAuthBasicUsername] = useState('');
+  const [authBasicPassword, setAuthBasicPassword] = useState('');
+  const [showAuthSecret, setShowAuthSecret] = useState(false);
   const [timeoutMs, setTimeoutMs] = useState<number>(10000);
   const [response, setResponse] = useState<unknown>(null);
   const [loading, setLoading] = useState(false);
@@ -463,6 +471,24 @@ export default function Dashboard() {
   const escapeShellDoubleQuotes = (value: string) => {
     return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
   };
+  const getAuthorizationHeader = useCallback(
+    (activeVariables: ReturnType<typeof getActiveVariables>) => {
+      if (authType === 'bearer' && authBearerToken.trim()) {
+        const token = substituteVariables(authBearerToken.trim(), activeVariables);
+        return `Bearer ${token}`;
+      }
+      if (authType === 'basic' && (authBasicUsername || authBasicPassword)) {
+        const username = substituteVariables(authBasicUsername, activeVariables);
+        const password = substituteVariables(authBasicPassword, activeVariables);
+        const bytes = new TextEncoder().encode(`${username}:${password}`);
+        const binary = Array.from(bytes, b => String.fromCharCode(b)).join('');
+        return `Basic ${btoa(binary)}`;
+      }
+      return null;
+    },
+    [authType, authBearerToken, authBasicUsername, authBasicPassword]
+  );
+
   const generateCurlCommand = () => {
     const activeVariables = getActiveVariables(environments, activeEnvironmentId);
 
@@ -474,6 +500,11 @@ export default function Dashboard() {
         key: header.key,
         value: substituteVariables(header.value, activeVariables),
       }));
+
+    const authHeaderValue = getAuthorizationHeader(activeVariables);
+    if (authHeaderValue && !reqHeaders.some(h => h.key.toLowerCase() === 'authorization')) {
+      reqHeaders.push({ key: 'Authorization', value: authHeaderValue });
+    }
 
     let finalBody = body;
 
@@ -603,6 +634,14 @@ export default function Dashboard() {
         }
       });
 
+      const authHeaderValue = getAuthorizationHeader(activeVariables);
+      const hasExplicitAuth = Object.keys(reqHeaders).some(
+        k => k.toLowerCase() === 'authorization'
+      );
+      if (authHeaderValue && !hasExplicitAuth) {
+        reqHeaders['Authorization'] = authHeaderValue;
+      }
+
       const finalUrl = substituteVariables(url, activeVariables);
 
       let finalBody = body;
@@ -715,6 +754,7 @@ export default function Dashboard() {
     method,
     currentWorkspaceId,
     timeoutMs,
+    getAuthorizationHeader,
   ]);
 
   const handleRestoreLastRequest = () => {
@@ -757,6 +797,11 @@ export default function Dashboard() {
     setBody('{\n  "name": "Kyreqo Dev",\n  "status": "active"\n}');
     setResponse(null);
     setStatusInfo(null);
+    setAuthType('none');
+    setAuthBearerToken('');
+    setAuthBasicUsername('');
+    setAuthBasicPassword('');
+    setShowAuthSecret(false);
     setShowUrlSuggestions(false);
     setActiveSuggestionIndex(-1);
 
@@ -1664,6 +1709,15 @@ export default function Dashboard() {
                   Params ({queryParams.filter(p => p.key).length})
                 </button>
                 <button
+                  onClick={() => setActiveTab('auth')}
+                  className={`py-2 px-4 font-semibold border-b-2 transition flex items-center gap-1.5 ${activeTab === 'auth' ? 'border-indigo-500 text-indigo-400' : 'border-transparent text-zinc-400 hover:text-zinc-200'}`}
+                >
+                  Auth
+                  {authType !== 'none' && (
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                  )}
+                </button>
+                <button
                   onClick={() => setActiveTab('settings')}
                   className={`py-2 px-4 font-semibold border-b-2 transition ${activeTab === 'settings' ? 'border-indigo-500 text-indigo-400' : 'border-transparent text-zinc-400 hover:text-zinc-200'}`}
                 >
@@ -1899,6 +1953,125 @@ export default function Dashboard() {
                         </div>
                       ))}
                     </div>
+                  </div>
+                )}
+
+                {activeTab === 'auth' && (
+                  <div className="flex-1 flex flex-col min-h-0 gap-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div className="flex flex-col gap-1">
+                        <span className="text-xs font-semibold text-zinc-400 flex items-center gap-1.5">
+                          <Key className="h-3.5 w-3.5 text-indigo-400" />
+                          Authorization
+                        </span>
+                        <p className="text-[10px] text-zinc-500">
+                          Automatically attaches the Authorization header unless manually overridden
+                          in Headers.
+                        </p>
+                      </div>
+                      <select
+                        aria-label="Auth Type"
+                        value={authType}
+                        onChange={e => {
+                          setAuthType(e.target.value as 'none' | 'bearer' | 'basic');
+                          setShowAuthSecret(false);
+                        }}
+                        className="px-3 py-1.5 bg-zinc-900 border border-zinc-800 rounded-lg text-xs text-zinc-200 focus:outline-none focus:border-indigo-500 w-full sm:w-44"
+                      >
+                        <option value="none">No Auth</option>
+                        <option value="bearer">Bearer Token</option>
+                        <option value="basic">Basic Auth</option>
+                      </select>
+                    </div>
+
+                    {authType === 'none' && (
+                      <div className="bg-zinc-900/30 border border-zinc-800/80 rounded-xl p-4 text-xs text-zinc-500">
+                        This request does not use any authorization. Select{' '}
+                        <span className="text-zinc-300 font-medium">Bearer Token</span> or{' '}
+                        <span className="text-zinc-300 font-medium">Basic Auth</span> above to
+                        configure credentials.
+                      </div>
+                    )}
+
+                    {authType === 'bearer' && (
+                      <div className="flex flex-col gap-3 max-w-lg bg-zinc-900/30 p-4 border border-zinc-800/80 rounded-xl">
+                        <div className="flex flex-col gap-1.5">
+                          <label className="text-xs font-medium text-zinc-300">Token</label>
+                          <div className="relative">
+                            <input
+                              type={showAuthSecret ? 'text' : 'password'}
+                              value={authBearerToken}
+                              onChange={e => setAuthBearerToken(e.target.value)}
+                              placeholder="Enter bearer token or {{ACCESS_TOKEN}}"
+                              className="w-full pl-3 pr-9 py-2 bg-zinc-900 border border-zinc-800 rounded-lg text-xs font-mono text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-indigo-500"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowAuthSecret(prev => !prev)}
+                              aria-label={showAuthSecret ? 'Hide token' : 'Show token'}
+                              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 transition"
+                            >
+                              {showAuthSecret ? (
+                                <EyeOff className="h-3.5 w-3.5" />
+                              ) : (
+                                <Eye className="h-3.5 w-3.5" />
+                              )}
+                            </button>
+                          </div>
+                          <span className="text-[10px] text-zinc-500">
+                            Sent as{' '}
+                            <code className="text-zinc-400">
+                              Authorization: Bearer &lt;token&gt;
+                            </code>
+                          </span>
+                        </div>
+                      </div>
+                    )}
+
+                    {authType === 'basic' && (
+                      <div className="flex flex-col gap-3 max-w-lg bg-zinc-900/30 p-4 border border-zinc-800/80 rounded-xl">
+                        <div className="flex flex-col gap-1.5">
+                          <label className="text-xs font-medium text-zinc-300">Username</label>
+                          <input
+                            type="text"
+                            value={authBasicUsername}
+                            onChange={e => setAuthBasicUsername(e.target.value)}
+                            placeholder="Username or {{USERNAME}}"
+                            className="w-full px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-lg text-xs font-mono text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-indigo-500"
+                          />
+                        </div>
+                        <div className="flex flex-col gap-1.5">
+                          <label className="text-xs font-medium text-zinc-300">Password</label>
+                          <div className="relative">
+                            <input
+                              type={showAuthSecret ? 'text' : 'password'}
+                              value={authBasicPassword}
+                              onChange={e => setAuthBasicPassword(e.target.value)}
+                              placeholder="Password or {{PASSWORD}}"
+                              className="w-full pl-3 pr-9 py-2 bg-zinc-900 border border-zinc-800 rounded-lg text-xs font-mono text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-indigo-500"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowAuthSecret(prev => !prev)}
+                              aria-label={showAuthSecret ? 'Hide password' : 'Show password'}
+                              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 transition"
+                            >
+                              {showAuthSecret ? (
+                                <EyeOff className="h-3.5 w-3.5" />
+                              ) : (
+                                <Eye className="h-3.5 w-3.5" />
+                              )}
+                            </button>
+                          </div>
+                          <span className="text-[10px] text-zinc-500">
+                            Automatically Base64-encoded and sent as{' '}
+                            <code className="text-zinc-400">
+                              Authorization: Basic &lt;credentials&gt;
+                            </code>
+                          </span>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
 
