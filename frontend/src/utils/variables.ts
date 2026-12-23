@@ -10,7 +10,8 @@ export const substituteVariables = (text: string, variables: EnvironmentVariable
   let result = text;
 
   enabledVariables.forEach(variable => {
-    const pattern = new RegExp(`\\{\\{${variable.key}\\}\\}`, 'g');
+    const escapedKey = variable.key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const pattern = new RegExp(`\\{\\{${escapedKey}\\}\\}`, 'g');
     result = result.replace(pattern, variable.value);
   });
 
