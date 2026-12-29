@@ -22,6 +22,7 @@ import {
   Eye,
   EyeOff,
   Key,
+  WrapText,
 } from 'lucide-react';
 import GraphQLPanel from '../components/GraphQLPanel';
 import WebSocketPanel from '../components/WebSocketPanel';
@@ -269,6 +270,7 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(false);
   const [responseHeaders, setResponseHeaders] = useState<Record<string, string>>({});
   const [responseTab, setResponseTab] = useState<'body' | 'headers'>('body');
+  const [wordWrap, setWordWrap] = useState(true);
   const [statusInfo, setStatusInfo] = useState<{ code: number; time: number; size: number } | null>(
     null
   );
@@ -2207,6 +2209,19 @@ export default function Dashboard() {
                             <span className="xs:hidden">Collection</span>
                           </button>
                         )}
+                        <button
+                          onClick={() => setWordWrap(prev => !prev)}
+                          title={wordWrap ? 'Disable word wrap' : 'Enable word wrap'}
+                          aria-pressed={wordWrap}
+                          className={`text-[10px] px-2 py-1 rounded transition flex items-center gap-1 whitespace-nowrap ${
+                            wordWrap
+                              ? 'bg-indigo-600/20 text-indigo-300 border border-indigo-500/40 hover:bg-indigo-600/30'
+                              : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white border border-transparent'
+                          }`}
+                        >
+                          <WrapText className="h-3 w-3" />
+                          Wrap
+                        </button>
                       </div>
                     )}
                   </div>
@@ -2284,7 +2299,11 @@ export default function Dashboard() {
                           </button>
                         </div>
                       ) : (
-                        <pre className="flex-1 p-3 sm:p-4 overflow-auto text-xs font-mono text-indigo-300 leading-relaxed select-text whitespace-pre-wrap break-all">
+                        <pre
+                          className={`flex-1 p-3 sm:p-4 overflow-auto text-xs font-mono text-indigo-300 leading-relaxed select-text ${
+                            wordWrap ? 'whitespace-pre-wrap break-all' : 'whitespace-pre'
+                          }`}
+                        >
                           {typeof response === 'string'
                             ? response
                             : JSON.stringify(response, null, 2)}
