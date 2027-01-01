@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Send,
@@ -268,6 +268,7 @@ export default function Dashboard() {
   const [timeoutMs, setTimeoutMs] = useState<number>(10000);
   const [response, setResponse] = useState<unknown>(null);
   const [loading, setLoading] = useState(false);
+  const abortControllerRef = useRef<AbortController | null>(null);
   const [responseHeaders, setResponseHeaders] = useState<Record<string, string>>({});
   const [responseTab, setResponseTab] = useState<'body' | 'headers'>('body');
   const [wordWrap, setWordWrap] = useState(true);
@@ -613,6 +614,11 @@ export default function Dashboard() {
     }
   };
   const handleSend = useCallback(async () => {
+    abortControllerRef.current?.abort();
+
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     setLoading(true);
     setResponse(null);
     setStatusInfo(null);
@@ -688,6 +694,7 @@ export default function Dashboard() {
           workspace: currentWorkspaceId,
           timeout: clampedTimeout,
         }),
+        signal: controller.signal,
       });
 
       if (!proxyResponse.ok) {
@@ -717,6 +724,21 @@ export default function Dashboard() {
         useHistoryStore.getState().fetchHistory(currentWorkspaceId);
       }
     } catch (error: unknown) {
+      if (error instanceof Error && error.name === 'AbortError') {
+        setResponse(
+          JSON.stringify(
+            {
+              error: 'Request canceled',
+              message: 'The request was canceled before a response was received.',
+            },
+            null,
+            2
+          )
+        );
+        setStatusInfo(null);
+        return;
+      }
+
       console.error(error);
       const errorMessage = error instanceof Error ? error.message : String(error);
       const statusCode =
@@ -746,6 +768,9 @@ export default function Dashboard() {
       });
     } finally {
       setLoading(false);
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+      }
     }
   }, [
     environments,
@@ -758,6 +783,9 @@ export default function Dashboard() {
     timeoutMs,
     getAuthorizationHeader,
   ]);
+  const handleCancel = useCallback(() => {
+    abortControllerRef.current?.abort();
+  }, []);
 
   const handleRestoreLastRequest = () => {
     if (!lastRequest) return;
@@ -828,6 +856,13 @@ export default function Dashboard() {
     } else {
       localStorage.setItem('urlHistory', JSON.stringify([]));
     }
+  }, []);
+
+  // Abort any in-flight request on unmount
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
   }, []);
 
   // Check and update autocomplete suggestions for environment variables
@@ -1647,23 +1682,23 @@ export default function Dashboard() {
                     <RotateCcw className="h-4 w-4" />
                     Reset
                   </button>
-                  <button
-                    onClick={handleSend}
-                    disabled={loading}
-                    className="flex-[2] md:flex-none justify-center px-6 py-2.5 bg-indigo-600 hover:bg-indigo-500 disabled:bg-zinc-800 disabled:text-zinc-500 text-white rounded-lg flex items-center gap-2 text-sm font-semibold transition shadow-md shadow-indigo-600/10 cursor-pointer"
-                  >
-                    {loading ? (
-                      <>
-                        <span className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-                        Sending...
-                      </>
-                    ) : (
-                      <>
-                        <Play className="h-4 w-4 fill-current" />
-                        Send
-                      </>
-                    )}
-                  </button>
+                  {loading ? (
+                    <button
+                      onClick={handleCancel}
+                      className="flex-[2] md:flex-none justify-center px-6 py-2.5 bg-rose-600 hover:bg-rose-500 text-white rounded-lg flex items-center gap-2 text-sm font-semibold transition shadow-md shadow-rose-600/10 cursor-pointer"
+                    >
+                      <X className="h-4 w-4" />
+                      Cancel
+                    </button>
+                  ) : (
+                    <button
+                      onClick={handleSend}
+                      className="flex-[2] md:flex-none justify-center px-6 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg flex items-center gap-2 text-sm font-semibold transition shadow-md shadow-indigo-600/10 cursor-pointer"
+                    >
+                      <Play className="h-4 w-4 fill-current" />
+                      Send
+                    </button>
+                  )}
                   {user && (
                     <button
                       onClick={() => {
